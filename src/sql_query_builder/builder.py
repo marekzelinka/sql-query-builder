@@ -15,6 +15,7 @@ class Query:
     ]
 
     default_separator = ","
+    separators = dict(WHERE="AND", HAVING="AND")
 
     def __init__(self):
         self.data = {k: [] for k in self.keywords}
@@ -47,15 +48,18 @@ class Query:
         for i, thing in enumerate(things, 1):
             last = i == len(things)
 
-            yield self._indent(thing)
+            yield _indent(thing)
+
             if not last:
-                yield self.default_separator
+                try:
+                    yield f" {self.separators[keyword]}"
+                except KeyError:
+                    yield self.default_separator
 
             yield "\n"
 
-    @staticmethod
-    def _indent(text):
-        return textwrap.indent(text, prefix="    ")
+
+_indent = functools.partial(textwrap.indent, prefix="    ")
 
 
 def _clean_up(thing: str) -> str:
