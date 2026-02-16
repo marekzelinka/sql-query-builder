@@ -1,3 +1,3 @@
-from .builder import Query
+__version__ = "0.1.0"
 
-__all__ = [Query]
+from .builder import Query  # noqa
