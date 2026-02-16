@@ -1,5 +1,23 @@
 import functools
 import textwrap
+from collections import defaultdict
+from typing import NamedTuple
+
+
+class _Thing(NamedTuple):
+    value: str
+    alias: str = ""
+
+    @classmethod
+    def from_arg(cls, arg):
+        if isinstance(arg, str):
+            alias, value = "", arg
+        elif len(arg) == 2:
+            alias, value = arg
+        else:
+            raise ValueError(f"invalid arg: {arg!r}")
+
+        return cls(_clean_up(value), _clean_up(alias))
 
 
 class Query:
@@ -16,6 +34,10 @@ class Query:
 
     default_separator = ","
     separators = dict(WHERE="AND", HAVING="AND")
+    formats = (
+        defaultdict(lambda: "{value}"),
+        defaultdict(lambda: "{value} AS {alias}", WITH="{alias} AS {value}"),
+    )
 
     def __init__(self):
         self.data = {k: [] for k in self.keywords}
@@ -24,7 +46,7 @@ class Query:
         target = self.data[keyword]
 
         for arg in args:
-            target.append(_clean_up(arg))
+            target.append(_Thing.from_arg(arg))
 
         return self
 
@@ -48,7 +70,8 @@ class Query:
         for i, thing in enumerate(things, 1):
             last = i == len(things)
 
-            yield _indent(thing)
+            format = self.formats[bool(thing.alias)][keyword]
+            yield _indent(format.format(value=thing.value, alias=thing.alias))
 
             if not last:
                 try:
